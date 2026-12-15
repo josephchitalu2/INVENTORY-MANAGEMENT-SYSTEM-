@@ -43,6 +43,20 @@ and `vercel.json`. The Flask app starts with no environment secrets. Hosted
 access follows the Vercel project's Deployment Protection settings.
 The CLI runs with Python's standard library.
 
+## Offline Papino store edition
+
+The repository also contains a separate, single-PC store application in
+`store_app.py`. It provides the Papino POS, cashier shifts, receipts, stock
+movements, payment declarations, credit tracking, closing workflow and local
+SQLite backups. It is distinct from both the CLI and the fictional browser demo.
+
+Install its dependencies in a virtual environment with
+`python3 -m pip install -r requirements-store.txt`. Before setup or startup,
+read the [store installation and data-safety guide](docs/STORE_SETUP.md) and
+the [Papino operator guide](docs/PAPINO_V1.md): the default store data directory
+is the local Papino data location, so use an explicit `IMS_DATA_DIR` for isolated
+training. Do not expose this loopback-only application to a public network.
+
 ## Capabilities
 
 | Area | Working behaviour |

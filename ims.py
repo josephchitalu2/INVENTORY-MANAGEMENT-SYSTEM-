@@ -384,6 +384,10 @@ class InventoryService:
         unit = changes.get("unit_type", current["unit_type"])
         if unit not in ALLOWED_UNITS:
             raise ValidationError("Invalid unit")
+        if "unit_type" in changes and unit != current["unit_type"]:
+            raise ValidationError(
+                "Unit changes require a stock conversion workflow; create a new item instead"
+            )
         if "cost_price" in changes: changes["cost_price"] = validate_price(changes["cost_price"], "Cost price")
         if "selling_price" in changes: changes["selling_price"] = validate_price(changes["selling_price"], "Selling price")
         if "reorder_level" in changes:
