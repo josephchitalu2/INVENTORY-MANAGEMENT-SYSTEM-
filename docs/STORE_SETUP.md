@@ -75,9 +75,22 @@ There is no password-reset-by-email; keep the owner credentials safely.
 3. Confirm records survived. Download a backup and test recovery in a separate data folder.
 4. Only then enter real stock. Keep existing store records alongside the first trial.
 
-This tracks inventory quantities and cost-based stock movements. It does not yet
-provide a sales till, payment reconciliation, sales profit accounting, or encrypted
-database files. Protect the PC with its OS login and disk encryption where available.
+## POS, till and payment workflow
+
+The integrated store edition includes a cashier POS for weighted and unit sales,
+receipts, split cash/Zanaco/Airtel payment declarations, customer credit and later
+repayments. It also records cashier shifts, opening float, cash expenses and
+movements, blind closing counts, reasoned recounts, owner reviews and whole-sale
+reversals. The system records operational events; it does not calculate full
+accounting profit or replace the shop's books.
+
+Electronic payment references remain declarations until the owner checks the
+actual bank or mobile-money account. The app does not initiate or verify external
+transfers. Partial sale returns are not supported in v1. No direct scale, card
+terminal, cash drawer, camera or fiscal-device integration is included.
+
+The database is not encrypted by the application. Protect the PC with its OS
+login and disk encryption where available, and keep backups private.
 
 ## Developer checks
 
