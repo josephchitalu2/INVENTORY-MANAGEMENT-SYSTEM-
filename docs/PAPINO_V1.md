@@ -47,6 +47,8 @@ with live records. The default live store remains empty until you enter stock.
   and separate staff accounts for the regular and relief cashiers. No default passwords.
 - Under Stock, select **Prepare PAPINO catalog**. It creates missing products only,
   with zero opening stock and zero cost price. It never invents physical quantities.
+  Catalog preparation does not overwrite existing product records or prices. If Chicken
+  pieces was created by an earlier version, edit its selling price to K105/kg manually.
 - In the inventory editor, set actual cost prices, reorder levels and opening stock.
   Add deliveries using stock-in with a reason. A stock purchase paid from the till
   also needs its separate expense entry; receiving goods alone does not remove cash.
@@ -57,10 +59,11 @@ with live records. The default live store remains empty until you enter stock.
 | Product | Unit | Selling price |
 | --- | --- | ---: |
 | Fish | kg | K68 |
+| Smoked fish | kg | K180 |
 | Sausage | kg | K100 |
 | Fresh kapenta | pack | K30 |
 | Buka fish | kg | K90 |
-| Chicken pieces | kg | K120 |
+| Chicken pieces | kg | K105 |
 | Game meat (bundle) | whole pack = one bundle | K350 |
 
 ## Daily trading
@@ -180,8 +183,10 @@ Use training data and verify:
 - Download a backup and restore into an isolated training directory.
 - Compare the whole practice shift with manual calculations and camera timestamps.
 
-Automated verification: 27 Python tests cover persistence, permissions, CSRF,
-session revocation, split/weighted sales, atomic failure, concurrent duplicate checkout,
+Automated verification: the integrated repository suite has 38 Python tests:
+17 POS tests, 4 store tests, 9 inventory-guard tests, 2 report-export tests and
+6 browser/web tests. Coverage includes persistence, permissions, CSRF, session
+revocation, split/weighted sales, atomic failure, concurrent duplicate checkout,
 credit repayments, reclassification, refunds, blind closing, recounts and owner reviews.
 A DOM integration pass against the running server checked login, catalog, stock,
 shift opening, weighted checkout, receipt, all tabs and closing count with no script
