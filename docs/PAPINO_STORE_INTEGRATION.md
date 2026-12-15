@@ -1,106 +1,116 @@
-# Papino Store Edition Integration Plan
+# Papino Store Edition Integration
 
 ## Status
 
-Preparatory integration work only. The Papino store application has **not** yet been copied into this repository. This document records the verified source layout, preservation requirements, and acceptance checks so the two versions can be combined without losing store behaviour or touching live shop data.
+The Papino offline, single-PC store edition is integrated on branch
+`integration/papino-pos-v1` and proposed for review in
+[PR #11](https://github.com/josephchitalu2/INVENTORY-MANAGEMENT-SYSTEM-/pull/11).
+The branch is based on the current `main` commit and has not been merged.
 
-## Canonical source strategy
+The integration preserves the repository's canonical `ims.py`, `app.py`,
+browser demo, security controls and documentation. It adds the Papino POS modules,
+templates, setup/recovery tools, store dependencies, tests and operational guides.
+The explicit stock-unit conversion restriction remains in place: unit changes are
+rejected until an audited stock-conversion workflow exists.
 
-Use the current repository core as the base. Do not replace the newer `ims.py` with the older Desktop copy.
+## Integrated files
 
-Preserve the current core improvements, including finite-value validation, inactive-account checks, collision-resistant CSV report creation, and the rule that unit changes require an explicit stock-conversion workflow. The integration branch adds regression coverage for both kilogram-to-piece and piece-to-kilogram changes when the quantity is a whole number.
+The store-specific additions are:
 
-The older Papino core prohibited unit changes because changing a unit can reinterpret existing stock and history. The canonical core should continue to reject such changes until a separately designed, audited conversion workflow exists.
+- `papino.py`, `store_app.py`, `store_setup.py`, `store_restore.py`
+- `start-store.sh` and `requirements-store.txt`
+- `templates/papino.html`, `templates/papino_receipt.html`,
+  `templates/store_account.html`, `templates/store_index.html`,
+  `templates/store_login.html`
+- `tests/test_pos.py` and `tests/test_store.py`
+- `docs/PAPINO_V1.md` and `docs/STORE_SETUP.md`
 
-## Papino source files to bring in
-
-From the verified Desktop source directory, review and integrate these store-specific files:
-
-- `papino.py`
-- `store_app.py`
-- `store_setup.py`
-- `store_restore.py`
-- `start-store.sh`
-- `requirements-store.txt`
-- `templates/papino.html`
-- `templates/papino_receipt.html`
-- `templates/store_account.html`
-- `templates/store_index.html`
-- `templates/store_login.html`
-- `tests/test_pos.py`
-- `tests/test_store.py`
-- `docs/PAPINO_V1.md`
-- `docs/STORE_SETUP.md`
-
-The Desktop `tests/test_web.py` was observed to be identical to the repository's current `tests/test_web.py`; do not copy it over the canonical version.
-
-Review and reconcile the Desktop `README.md`, `docs/ROADMAP.md`, and `docs/TECHNICAL.md` manually. Do not overwrite the newer repository documentation wholesale.
+The canonical browser test file was retained rather than replaced with the
+identical file from the older Desktop source. The root `README.md` and CI
+workflow were updated in place instead of being replaced wholesale.
 
 ## Dependency strategy
 
-Keep the repository's root `requirements.txt` as the shared Flask dependency source (currently Flask 3.1.3).
+The root `requirements.txt` remains the shared Flask dependency source.
+`requirements-store.txt` includes that file plus the pinned store runtime
+dependencies `waitress==3.0.2` and `tzdata==2025.2`. CI installs the store
+requirements so the integrated server modules are validated in the workflow.
 
-Keep the store runtime dependencies separate in `requirements-store.txt`, including:
-
-- `-r requirements.txt`
-- `waitress==3.0.2`
-- `tzdata==2025.2`
-
-Review the timezone dependency against the application's actual timezone usage before updating its pin.
+On EndeavourOS/Arch, use the project's virtual environment for pip operations;
+do not install project dependencies into the externally managed system Python.
 
 ## Database safety requirements
 
-The store app's `create_app(data_dir=None)` defaults to `~/.local/share/chitalu-ims` unless an explicit `data_dir` or `IMS_DATA_DIR` is supplied. Starting the app with no override can therefore access the live Papino database.
+The store app defaults to `~/.local/share/chitalu-ims` unless an explicit
+`data_dir` or `IMS_DATA_DIR` is supplied. Starting the app without an override
+can therefore access the live Papino database.
 
-Every automated store/POS test and integration smoke test must pass a unique temporary data directory. Never run the store app with its default data directory during integration testing.
-
-Do not copy, replace, reset, migrate, or delete the live `inventory.db`, `inventory.db-wal`, or `inventory.db-shm` files as part of this source integration. Database migrations, if later needed, must be a separate versioned, backed-up, reviewed operation.
+Automated POS/store tests use temporary data directories. The browser demo
+continues to use its isolated in-memory workspace. Do not copy, replace, reset,
+migrate or delete the live `inventory.db`, `inventory.db-wal` or
+`inventory.db-shm` files during source integration. Any future database
+migration must be a separate, versioned, backed-up and reviewed operation.
 
 ## SQLite connection lifecycle
 
-The Desktop store backup helper uses SQLite connection context managers as if they close connections. They manage transaction boundaries but do not themselves guarantee connection closure.
+The backup helper now closes both SQLite connections explicitly with
+`contextlib.closing`; the restore path and test-owned SQLite connections were
+also reviewed and updated to close handles. The restore flow commits its session
+revocation changes. The local full suite was run with ResourceWarning monitoring
+and completed without unclosed-connection warnings.
 
-Before integrating `store_app.py`, change the backup helper to close both connections explicitly (for example, with `contextlib.closing`) and add a focused regression check that the backup path completes without leaking handles. Review all other raw SQLite connection creation sites as well.
+## Verification completed (2026-12-15)
 
-## Latest combined local verification (2026-12-15)
+Local verification on Python 3.14.10:
 
-After importing the 15 Papino-specific source, template, dependency, test, and documentation files into the local integration checkout, the maintainer ran:
+- Python compilation passed.
+- Full unittest discovery: **38 tests passed**.
+- ResourceWarning/tracemalloc monitoring completed without unclosed SQLite
+  connection warnings.
+- Dependency consistency check passed in `~/.venvs/ims-integration`.
 
-- Python compilation: passed (`compileall -q .`).
-- Combined unittest discovery: **38 tests passed in 5.644 seconds** on Python 3.14.10.
-- Breakdown: 9 inventory guard tests, 17 POS tests, 4 store tests, 2 report-export tests, and 6 browser/web tests.
-- Test environment: a temporary `IMS_DATA_DIR` was exported; POS/store tests also create their own temporary directories; browser workspace uses in-memory SQLite.
-- The test run still emitted `ResourceWarning` messages for unclosed SQLite connections. Treat the suite as functionally passing but not warning-clean; investigate and fix connection ownership/closure before merge.
+GitHub Actions verification:
 
-This result is from the maintainer's local working tree. The imported POS/store files are not yet committed to the integration branch, so the current GitHub Actions run still covers only the canonical core tests and must not be described as a 38-test CI run.
+- Pull-request workflow run **#23** (run ID `49551944082`) completed successfully
+  on the integrated branch.
+- The workflow passed dependency installation, core compilation, smoke check
+  and full unittest discovery.
+- The CI log reported **38 tests passed** on Python 3.12 with no traceback or
+  unclosed-database warning.
 
-## Verified test baseline
+The integrated branch head at the time of the first full CI verification was
+`7c71cbdd1651615486a8f94cea68dbf0c7df9c9b`. Follow-up documentation, catalog
+and CI refinements are tracked in the same draft PR and must pass their own
+latest workflow run before review/merge.
 
-- Canonical GitHub core: **17 tests passed** on the integration branch in GitHub Actions (Python 3.12), including the added whole-stock unit-conversion regression.
-- Desktop Papino source: **27 tests passed** locally with Python 3.14. The run emitted repeated `ResourceWarning` messages about unclosed SQLite connections; resolve these before treating the POS suite as warning-clean.
-- The two observed suites are not yet a combined suite. Run both after integration, with POS/store tests isolated to temporary directories.
+## Acceptance status
 
-## Integration acceptance checklist
+Completed in the repository:
 
-- [ ] Add the Papino store modules, templates, scripts, dependency file, and store-specific documentation.
-- [ ] Retain the current canonical `ims.py`, `app.py`, CI workflow, security files, and newer docs.
-- [ ] Retain the explicit unit-conversion restriction and its regression tests.
-- [ ] Fix SQLite backup connection closure and review all connection ownership/teardown paths.
-- [ ] Verify all POS/store tests use temporary data directories.
-- [ ] Verify the browser demo continues to use its in-memory database.
-- [ ] Run Python compilation, smoke checks, the full canonical core tests, and all Papino POS/store tests.
-- [ ] Review the final diff for secrets, local paths, database files, backups, and generated reports.
-- [ ] Confirm no live database file is staged.
-- [ ] Open and review a complete integration PR; do not merge until checks and diff review are clean.
+- [x] Integrate the Papino modules, templates, scripts, dependency file, tests and guides.
+- [x] Retain the canonical inventory core, browser demo and existing web tests.
+- [x] Retain the stock-unit conversion restriction and regression coverage.
+- [x] Close SQLite connections in backup/restore and affected tests.
+- [x] Keep POS/store automated data isolated from the live store directory.
+- [x] Keep the browser demo on its in-memory workspace.
+- [x] Run compilation, smoke checks and the combined 38-test suite locally and in CI.
 
-## Local source paths observed during discovery
+Still required before live trading:
 
-The source copy used for the local 27-test run was:
+- [ ] Review the final PR diff for secrets, local paths, database files, backups
+  and generated reports.
+- [ ] Perform full graphical-browser visual acceptance on the actual store PC.
+- [ ] Test the receipt printer and any intended peripherals; no direct scale,
+  register, drawer, camera, Zanaco or Airtel integration is claimed.
+- [ ] Run a full practice shift and verify its totals against manual records.
+- [ ] Test backup and restore in a separate training data directory.
+- [ ] Complete owner approval and operational sign-off.
 
-`~/Desktop/PAPINO_POS_IMS_v1`
+This is a one-PC, loopback-only application. It is not a LAN or internet
+deployment, and it makes no fiscal-device or tax-compliance claim.
 
-The canonical repository clone is:
+## Maintainer working-copy paths
 
-`~/projects/INVENTORY-MANAGEMENT-SYSTEM-`
-
-These paths are local-machine references for the maintainer and should not be treated as runtime paths by the application.
+The source copy used during integration was `~/Desktop/PAPINO_POS_IMS_v1`.
+The canonical clone is `~/projects/INVENTORY-MANAGEMENT-SYSTEM-`. These are
+maintainer machine paths, not application runtime dependencies.
