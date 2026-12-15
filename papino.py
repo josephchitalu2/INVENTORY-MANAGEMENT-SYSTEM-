@@ -134,9 +134,17 @@ class POS:
             if action=='withdraw' and self.c.execute('SELECT 1 FROM pos_requests WHERE request_key=?',(key,)).fetchone():return {'duplicate':True}
             if action=='catalog':
                 self.owner()
-                for name,unit,price in [('Fish','kg',68),('Sausage','kg',100),('Fresh kapenta','pack',30),('Buka fish','kg',90),('Chicken pieces','kg',120),('Game meat (bundle)','pack',350)]:
+                for name,category,unit,price in [
+                    ('Fish','Fresh products','kg',68),
+                    ('Smoked fish','Smoked products','kg',180),
+                    ('Sausage','Fresh products','kg',100),
+                    ('Fresh kapenta','Fresh products','pack',30),
+                    ('Buka fish','Fresh products','kg',90),
+                    ('Chicken pieces','Fresh products','kg',105),
+                    ('Game meat (bundle)','Fresh products','pack',350),
+                ]:
                     if not self.c.execute('SELECT 1 FROM items WHERE name=?',(name,)).fetchone():
-                        self.c.execute('INSERT INTO items(name,category,unit_type,quantity,cost_price,selling_price,reorder_level) VALUES(?,?,?,?,?,?,?)',(name,'Fresh products',unit,0,0,price,5))
+                        self.c.execute('INSERT INTO items(name,category,unit_type,quantity,cost_price,selling_price,reorder_level) VALUES(?,?,?,?,?,?,?)',(name,category,unit,0,0,price,5))
             elif action=='open':
                 opening=cents(d.get('opening'))
                 last_close=self.c.execute("SELECT details FROM pos_events WHERE kind='closing_summary' ORDER BY id DESC LIMIT 1").fetchone()
