@@ -15,7 +15,7 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.12'
-      - run: python3 -m pip install -r requirements.txt
-      - run: python3 -m py_compile ims.py app.py
+      - run: python3 -m pip install -r requirements-store.txt
+      - run: python3 -m py_compile ims.py app.py papino.py store_app.py store_setup.py store_restore.py
       - run: python3 scripts/smoke_check.py
       - run: python3 -m unittest discover -s tests -v
