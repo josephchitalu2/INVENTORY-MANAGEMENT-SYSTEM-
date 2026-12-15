@@ -62,6 +62,18 @@ The Desktop store backup helper uses SQLite connection context managers as if th
 
 Before integrating `store_app.py`, change the backup helper to close both connections explicitly (for example, with `contextlib.closing`) and add a focused regression check that the backup path completes without leaking handles. Review all other raw SQLite connection creation sites as well.
 
+## Latest combined local verification (2026-12-15)
+
+After importing the 15 Papino-specific source, template, dependency, test, and documentation files into the local integration checkout, the maintainer ran:
+
+- Python compilation: passed (`compileall -q .`).
+- Combined unittest discovery: **38 tests passed in 5.644 seconds** on Python 3.14.10.
+- Breakdown: 9 inventory guard tests, 17 POS tests, 4 store tests, 2 report-export tests, and 6 browser/web tests.
+- Test environment: a temporary `IMS_DATA_DIR` was exported; POS/store tests also create their own temporary directories; browser workspace uses in-memory SQLite.
+- The test run still emitted `ResourceWarning` messages for unclosed SQLite connections. Treat the suite as functionally passing but not warning-clean; investigate and fix connection ownership/closure before merge.
+
+This result is from the maintainer's local working tree. The imported POS/store files are not yet committed to the integration branch, so the current GitHub Actions run still covers only the canonical core tests and must not be described as a 38-test CI run.
+
 ## Verified test baseline
 
 - Canonical GitHub core: **17 tests passed** on the integration branch in GitHub Actions (Python 3.12), including the added whole-stock unit-conversion regression.
