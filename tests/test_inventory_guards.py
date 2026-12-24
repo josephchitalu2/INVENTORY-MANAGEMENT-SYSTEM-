@@ -77,6 +77,25 @@ class InventoryGuardsTests(unittest.TestCase):
             self.inventory.update_item(self.admin, iid, unit_type="piece")
         self.assertEqual(ims.ItemRepository().find(iid)["unit_type"], "kg")
 
+    def test_unit_change_requires_conversion_even_for_whole_stock(self):
+        for original_unit, requested_unit in (("kg", "piece"), ("piece", "kg")):
+            with self.subTest(original_unit=original_unit, requested_unit=requested_unit):
+                iid = self.item(
+                    name=f"{original_unit} stock",
+                    unit_type=original_unit,
+                    quantity=3.0,
+                    reorder_level=1.0,
+                )
+                with self.assertRaisesRegex(
+                    ims.ValidationError, "stock conversion workflow"
+                ):
+                    self.inventory.update_item(
+                        self.admin, iid, unit_type=requested_unit
+                    )
+                self.assertEqual(
+                    ims.ItemRepository().find(iid)["unit_type"], original_unit
+                )
+
     def test_update_cannot_clear_name(self):
         iid = self.item()
         with self.assertRaises(ims.ValidationError):
